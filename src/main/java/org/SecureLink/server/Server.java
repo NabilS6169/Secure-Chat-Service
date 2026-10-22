@@ -1,30 +1,15 @@
 package org.SecureLink.server;
 
-import java.io.BufferedReader;
 import java.io.IOException;
-import java.io.InputStreamReader;
-import java.io.PrintWriter;
-import java.net.ServerSocket;
-import java.net.Socket;
+import javax.net.ssl.SSLServerSocket;
+import javax.net.ssl.SSLServerSocketFactory;
 
 public class Server {
-    public static void main(String[] args) throws IOException {
+    private static final int port = 51287;
+    private static SSLServerSocket serverSocket;
 
-        int portNumber = 43221;
-
-        try (
-            ServerSocket serverSocket = new ServerSocket(portNumber);
-            Socket clientSocket = serverSocket.accept();
-            PrintWriter out = new PrintWriter(clientSocket.getOutputStream(), true);
-            BufferedReader in = new BufferedReader(
-                new InputStreamReader(clientSocket.getInputStream()))
-        ) {
-            String message;
-
-            while ((message = in.readLine()) != null) {
-                System.out.println("Client: " + message);
-                out.println(message);
-            }
-        }
+    public Server() throws IOException {    // Creates a secure server socket with TLS implementation
+        SSLServerSocketFactory serverFactory = (SSLServerSocketFactory)SSLServerSocketFactory.getDefault();
+        serverSocket = (SSLServerSocket)serverFactory.createServerSocket(port);
     }
 }
