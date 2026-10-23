@@ -12,18 +12,22 @@ public class Server {
 
         int portNumber = 43221;
 
-        try (
-            ServerSocket serverSocket = new ServerSocket(portNumber);
-            Socket clientSocket = serverSocket.accept();
-            PrintWriter out = new PrintWriter(clientSocket.getOutputStream(), true);
-            BufferedReader in = new BufferedReader(
-                new InputStreamReader(clientSocket.getInputStream()))
-        ) {
-            String message;
+        try (ServerSocket serverSocket = new ServerSocket(portNumber)) {
+            while (true) {
+                Socket clientSocket = serverSocket.accept();
 
-            while ((message = in.readLine()) != null) {
-                System.out.println("Client: " + message);
-                out.println(message);
+                try (
+                    PrintWriter out = new PrintWriter(clientSocket.getOutputStream(), true);
+                    BufferedReader in = new BufferedReader(
+                        new InputStreamReader(clientSocket.getInputStream()))
+                ) {
+                    String message;
+
+                    while ((message = in.readLine()) != null) {
+                        System.out.println("Client: " + message);
+                        out.println(message);
+                    }
+                }
             }
         }
     }
