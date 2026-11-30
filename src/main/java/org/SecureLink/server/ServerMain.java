@@ -1,47 +1,39 @@
 package org.SecureLink.server;
 
-import org.SecureLink.config.Configuration;
-import org.SecureLink.config.Cryptography;
-
-import javax.net.ssl.HandshakeCompletedListener;
 import javax.net.ssl.SSLServerSocket;
 import javax.net.ssl.SSLSocket;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.security.Security;
-import java.time.LocalTime;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.Executor;
+import java.security.*;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class ServerMain {
-    private static Configuration configuration;
-    private static Cryptography cryptography;
-    private static Server server;
+    private Server server;
     private ExecutorService pool;
 
-    public void main(String[] args) throws IOException {
-        // Load all required configurations
-        cryptography = Cryptography.getInstance(".keystore.p12", "admin123");
-        configuration = Configuration.getInstance(cryptography);
+    public void main(String[] args) throws IOException, UnrecoverableKeyException, NoSuchAlgorithmException, KeyStoreException, KeyManagementException {
 
-        //Set up server
-        server = Server.getInstance(configuration);
+        /**
+         * Initialise a server instance
+         */
+        server = Server.getInstance(".keystore.p12", "admin123");
+
+        //Get server socket
         SSLServerSocket serverSocket = server.getServerSocket();
-        System.out.println("Secure server socket has been initialised");
-        System.out.printf("Listening on port: %d", serverSocket.getLocalPort());
 
+        System.out.println("Secure server socket has been initialised");
+        System.out.printf("Listening on port: %d", serverSocket.getLocalPort(), "\n");
+
+        //Start thread pool for handling multiple socket connections from clients
         pool = Executors.newVirtualThreadPerTaskExecutor();
 
+        // Keep listening
         while (true) {
             //Receive client connections
             SSLSocket client = (SSLSocket)serverSocket.accept();
 
+            //Create new thead for incoming connection
             pool.execute(new ClientHandler(client));
-            ClientManager.getInstance().getClients()
         }
     }
 }

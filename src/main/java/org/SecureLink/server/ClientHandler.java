@@ -6,27 +6,28 @@ import java.time.LocalTime;
 
 public class ClientHandler implements Runnable {
     private final SSLSocket socket;
-    private PrintWriter out;
-    private BufferedReader in;
+    private final PrintWriter out;
 
     public ClientHandler (SSLSocket socket) throws IOException {
         this.socket = socket;
 
+        //Logs when handshaking finishes
         this.socket.addHandshakeCompletedListener(event -> {
             System.out.println("[" + LocalTime.now() + "] " + "Finished handshaking with a client");
             ClientManager.getInstance().addClient(this);
         });
 
+        this.out = new PrintWriter(this.socket.getOutputStream(), true);
         this.socket.startHandshake();
-
-        // Initialise socket input and output streams to send and receive messages
-        in = new BufferedReader(new InputStreamReader(this.socket.getInputStream()));
-        out = new PrintWriter(socket.getOutputStream(), true);
     }
 
     @Override
     public void run() {
-        try {
+        try (
+                // Initialise socket input to receive messages and close when there is no inputs
+                BufferedReader in = new BufferedReader(new InputStreamReader(this.socket.getInputStream()));
+                ) {
+
             // Receive messages from client using the socket's input stream
             String inputLine;
 
@@ -37,8 +38,6 @@ public class ClientHandler implements Runnable {
         } catch (IOException e) {
             e.getMessage();
         } finally {
-            // Close socket connection
-            shutdown();
             ClientManager.getInstance().removeClient(this);
         }
     }
@@ -47,15 +46,8 @@ public class ClientHandler implements Runnable {
      * Sends the specified message to the client
      * @param message
      */
-    public void sendMessage(String message) {
-        out.write(message);
+    public synchronized void sendMessage(String message) {
+        out.println(message);
     }
 
-    public void shutdown() {
-        try {
-            socket.close();
-        } catch (IOException exception) {
-            exception.getMessage();
-        }
-    }
 }

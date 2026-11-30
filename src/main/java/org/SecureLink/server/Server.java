@@ -1,33 +1,72 @@
 package org.SecureLink.server;
 
+import java.io.FileInputStream;
+import java.io.FileNotFoundException;
 import java.io.IOException;
-import javax.net.ssl.SSLServerSocket;
-import javax.net.ssl.SSLServerSocketFactory;
-
-/* Singleton class to ensure only one instance of the object is used */
+import java.io.InputStream;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.security.*;
+import java.security.cert.CertificateException;
+import javax.net.ssl.*;
 
 public final class Server {
     private static Server instance;
-    private static final int port = 51287;
-    private static SSLServerSocket serverSocket;
+    private final int port = 51287;
+    private SSLServerSocket serverSocket;
+    private SSLContext context;
+    private SecureRandom random;
+    private String keyStoreName;
+    private String password;
+    private KeyStore ks;
 
-    private Server() {    // Creates a secure server socket with TLS implementation
-        try {
-            SSLServerSocketFactory serverFactory = (SSLServerSocketFactory)SSLServerSocketFactory.getDefault();
-            serverSocket = (SSLServerSocket)serverFactory.createServerSocket(port);
-        } catch (IOException exception) {
-            System.err.println("Invalid port number");
+    private Server(String keyStoreName, String password) throws UnrecoverableKeyException, NoSuchAlgorithmException, KeyStoreException, KeyManagementException, IOException {
+        random = new SecureRandom();
+        this.keyStoreName = keyStoreName;
+        this.password = password;
+        initContext();
+        serverSocket = (SSLServerSocket)context.getServerSocketFactory().createServerSocket(port);
+    }
+
+    public KeyStore getKeyStore() throws KeyStoreException {
+        ks = KeyStore.getInstance("PKCS12");
+
+        try (FileInputStream fis = (FileInputStream)getClass().getResourceAsStream(keyStoreName)) {
+            ks.load(fis, password.toCharArray());
+        } catch (IOException | CertificateException | NoSuchAlgorithmException exception) {
+            exception.getMessage();
         }
+        return ks;
+    }
+
+    public KeyManager[] getKeyMangers() throws NoSuchAlgorithmException, KeyStoreException, UnrecoverableKeyException {
+        KeyManagerFactory keyManagerFactory = KeyManagerFactory.getInstance("PKIX");
+        ks = getKeyStore();
+        keyManagerFactory.init(ks, password.toCharArray());
+
+        return keyManagerFactory.getKeyManagers();
     }
 
     /**
-     * Retrieves a class instance to operate on
-     *
-     * @return Server
+     * Initialises the network protocol
      */
-    public static Server getInstance() {
+    public void initContext() throws NoSuchAlgorithmException, UnrecoverableKeyException, KeyStoreException, KeyManagementException {
+        context = SSLContext.getInstance("TLSv1.3");
+        /**
+         * Server only needs to provide its credentials through public keys for authentication
+         */
+        context.init(getKeyMangers(), null, random);
+    }
+
+    /**
+     * Returns the class instance for a Server
+     * @param keyStoreName - the name of the key store file
+     * @param password - the key store password
+     * @return
+     */
+    public static Server getInstance(String keyStoreName, String password) throws UnrecoverableKeyException, NoSuchAlgorithmException, KeyStoreException, KeyManagementException, IOException {
         if (instance == null) {
-            instance = new Server();
+            instance = new Server(keyStoreName, password);
         }
 
         return instance;
@@ -35,8 +74,6 @@ public final class Server {
 
     /**
      * Retrieves the server socket
-     *
-     * @return SSLServerSocket
      */
     public SSLServerSocket getServerSocket() {
         return serverSocket;
