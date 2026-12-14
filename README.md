@@ -50,7 +50,7 @@ keytool -importcert -alias <insert-alias> -storepass <insert-password> -file <in
 
 ### **Firewall**
 
-If you are connecting the client to the server from a different machine you will need to configure your machine's firewall to allow connections to the server's listening port.
+If you are connecting the client code and server code from different machines you will need to configure your machine's firewall to allow traffic to the server's listening port.
 
 ## **Authors**
 

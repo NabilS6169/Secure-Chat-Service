@@ -26,12 +26,13 @@ public final class Server {
         this.password = password;
         initContext();
         serverSocket = (SSLServerSocket)context.getServerSocketFactory().createServerSocket(port);
+        serverSocket.setEnabledProtocols(new String[]{"TLSv1.3"});
     }
 
     public KeyStore getKeyStore() throws KeyStoreException {
         ks = KeyStore.getInstance("PKCS12");
 
-        try (FileInputStream fis = (FileInputStream)getClass().getResourceAsStream(keyStoreName)) {
+        try (InputStream fis = getClass().getResourceAsStream(keyStoreName)) {
             ks.load(fis, password.toCharArray());
         } catch (IOException | CertificateException | NoSuchAlgorithmException exception) {
             exception.getMessage();
@@ -41,8 +42,8 @@ public final class Server {
 
     public KeyManager[] getKeyMangers() throws NoSuchAlgorithmException, KeyStoreException, UnrecoverableKeyException {
         KeyManagerFactory keyManagerFactory = KeyManagerFactory.getInstance("PKIX");
-        ks = getKeyStore();
-        keyManagerFactory.init(ks, password.toCharArray());
+
+        keyManagerFactory.init(getKeyStore(), password.toCharArray());
 
         return keyManagerFactory.getKeyManagers();
     }

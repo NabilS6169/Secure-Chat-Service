@@ -1,7 +1,5 @@
 package org.SecureLink.client;
 
-import org.SecureLink.model.Message;
-
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLSocket;
 import javax.net.ssl.TrustManager;
@@ -9,11 +7,9 @@ import javax.net.ssl.TrustManagerFactory;
 import java.io.*;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
-import java.net.Socket;
 import java.net.UnknownHostException;
 import java.security.*;
 import java.security.cert.CertificateException;
-import java.time.LocalTime;
 
 public class Client {
     private SSLContext context;
@@ -35,7 +31,8 @@ public class Client {
         this.password = password;
         this.random = new SecureRandom();
         initContext();
-        socket = (SSLSocket)context.getSocketFactory().createSocket(); // Create an unbounded socket
+        socket = (SSLSocket)context.getSocketFactory().createSocket(); // Creates an unbounded socket which will be automatically bounded when trying to connect
+        socket.setEnabledProtocols(new String[]{"TLSv1.3"});
     }
 
     /**
@@ -70,7 +67,7 @@ public class Client {
     public KeyStore getKeyStore() throws KeyStoreException, IOException, CertificateException, NoSuchAlgorithmException {
         ks = KeyStore.getInstance("PKCS12");
 
-        try(FileInputStream fis = (FileInputStream) getClass().getResourceAsStream(trustStoreName)) {
+        try(InputStream fis = getClass().getResourceAsStream(trustStoreName)) {
             ks.load(fis, password.toCharArray());
         }
         return ks;

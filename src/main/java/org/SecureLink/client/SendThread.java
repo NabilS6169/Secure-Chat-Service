@@ -11,27 +11,32 @@ import java.io.PrintWriter;
 public class SendThread implements Runnable {
     private SSLSocket socket;
     String username;
+    BufferedReader in;
 
-    public SendThread(SSLSocket socket, String username) {
+    public SendThread(SSLSocket socket, String username, BufferedReader in) {
         this.socket = socket;
         this.username = username;
+        this.in = in;
     }
 
     @Override
     public void run() {
         try (
-                BufferedReader in = new BufferedReader(new InputStreamReader(System.in));
                 PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
         ) {
-
             String inputLine;
-            inputLine = in.readLine();
 
-            // Create message
-            String message = new Message(username, inputLine).formatToString();
+            while((inputLine = in.readLine()) != null) {
 
-            // Send message
-            out.println(message);
+                // Ignore messages that are blank from pressing the "Enter" key
+                if (inputLine.isBlank()) continue;
+
+                // Create message
+                String message = new Message(username, inputLine).formatToString();
+
+                // Send message
+                out.println(message);
+            }
 
         } catch (IOException exception) {
             exception.getMessage();
